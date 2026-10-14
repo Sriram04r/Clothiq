@@ -9,11 +9,11 @@ const getItemImage = (name: string) => {
   const n = name.toLowerCase();
   
   // Custom generated high-quality assets
-  if (n.includes('lehanga') || n.includes('lehenga')) return require('../assets/items/lehenga.png');
-  if (n.includes('chudidhar') || n.includes('chudidar')) return require('../assets/items/chudidhar.png');
-  if (n.includes('frock') || n.includes('ladies frock')) return require('../assets/items/frock.png');
-  if (n.includes('blanket')) return require('../assets/items/blanket.png');
-  if (n.includes('pair') || (n.includes('white') && (n.includes('pant') || n.includes('shirt')))) return require('../assets/items/white_shirt_pant.png');
+  if (n.includes('lehanga') || n.includes('lehenga')) return require('../assets/items/lehenga.jpg');
+  if (n.includes('chudidhar') || n.includes('chudidar')) return require('../assets/items/chudidhar.jpg');
+  if (n.includes('frock') || n.includes('ladies frock')) return require('../assets/items/frock.jpg');
+  if (n.includes('blanket')) return require('../assets/items/blanket.jpg');
+  if (n.includes('pair') || (n.includes('white') && (n.includes('pant') || n.includes('shirt')))) return require('../assets/items/white_shirt_pant.jpg');
 
   // Fallbacks to generic icons
   if (n.includes('skirt')) return { uri: 'https://img.icons8.com/color/96/skirt.png' };

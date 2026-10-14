@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, View, TouchableOpacity, ScrollView, Platform, Image, ActivityIndicator, Alert, Linking } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ChevronLeft, Circle } from 'lucide-react-native';
+import { ChevronLeft, Circle, BookOpen, QrCode } from 'lucide-react-native';
 import { getAuth } from '@react-native-firebase/auth';
 import { getFirestore, doc, updateDoc, collection, query, where, getDocs } from '@react-native-firebase/firestore';
 import { useCart } from '../context/CartContext';
@@ -13,6 +13,8 @@ const paymentMethods = [
   { id: 'paytm', title: 'Paytm', sub: 'Pay using Paytm', icon: 'T', imageUrl: 'https://img.icons8.com/color/48/000000/paytm.png' },
   { id: 'navi', title: 'Navi', sub: 'Pay using Navi', localImage: require('../assets/Navi.png') },
   { id: 'cod', title: 'Cash on Delivery', sub: 'Pay when you receive', icon: 'C', imageUrl: 'https://img.icons8.com/color/48/000000/cash-in-hand.jpg' },
+  { id: 'khata', title: 'Monthly Khata (Tab)', sub: 'Add to your monthly tab', IconComponent: BookOpen, iconColor: '#8B5CF6' },
+  { id: 'upi_qr', title: 'UPI QR at Doorstep', sub: 'Scan driver\'s QR', IconComponent: QrCode, iconColor: '#3B82F6' },
 ];
 
 export default function PaymentScreen({ route, navigation }: any) {
@@ -32,7 +34,7 @@ export default function PaymentScreen({ route, navigation }: any) {
       setProcessing(true);
       
       // --- NEW UPI INTENT LOGIC ---
-      if (selectedMethod !== 'cod') {
+      if (['phonepe', 'gpay', 'paytm', 'navi'].includes(selectedMethod)) {
         const upiId = '9014428656@axl';
         const queryParams = `pa=${upiId}&pn=Clothiq&tn=Order_${orderId}&am=${amount || 688}&cu=INR`;
         
@@ -70,7 +72,10 @@ export default function PaymentScreen({ route, navigation }: any) {
       const db = getFirestore();
       const orderRef = doc(db, 'users', user.uid, 'orders', orderId);
       
-      const newStatus = selectedMethod === 'cod' ? 'placed_cod' : 'paid';
+      let newStatus = 'paid';
+      if (selectedMethod === 'cod') newStatus = 'placed_cod';
+      if (selectedMethod === 'khata') newStatus = 'placed_khata';
+      if (selectedMethod === 'upi_qr') newStatus = 'placed_upi_qr';
       
       await updateDoc(orderRef, {
         status: newStatus,
@@ -180,6 +185,8 @@ export default function PaymentScreen({ route, navigation }: any) {
                   <Image source={method.localImage} style={styles.paymentImage} resizeMode="contain" />
                 ) : method.imageUrl ? (
                   <Image source={{ uri: method.imageUrl }} style={styles.paymentImage} resizeMode="contain" />
+                ) : method.IconComponent ? (
+                  <method.IconComponent size={24} color={method.iconColor} />
                 ) : (
                   <Text style={styles.iconText}>{method.icon}</Text>
                 )}

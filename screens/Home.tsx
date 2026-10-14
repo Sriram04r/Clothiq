@@ -199,7 +199,7 @@ export default function HomeScreen({ navigation }: any) {
           <View style={styles.servicesGrid}>
             <TouchableOpacity 
               style={[styles.serviceCard, { backgroundColor: '#FFF5FA' }]} 
-              onPress={() => navigation.navigate('Services', { initialService: 'Wash & Fold' })} 
+              onPress={() => navigation.navigate('SelectItems', { initialService: 'Wash & Fold' })} 
               activeOpacity={0.7}
             >
               <Image source={require('../assets/Wash_Fold.png')} style={styles.serviceImage} resizeMode="contain" />
@@ -209,7 +209,7 @@ export default function HomeScreen({ navigation }: any) {
 
             <TouchableOpacity 
               style={[styles.serviceCard, { backgroundColor: '#F0FDF4' }]} 
-              onPress={() => navigation.navigate('Services', { initialService: 'Dry Cleaning' })} 
+              onPress={() => navigation.navigate('SelectItems', { initialService: 'Dry Cleaning' })} 
               activeOpacity={0.7}
             >
               <Image source={require('../assets/Dry_cleaning.png')} style={styles.serviceImage} resizeMode="contain" />
@@ -219,7 +219,7 @@ export default function HomeScreen({ navigation }: any) {
 
             <TouchableOpacity 
               style={[styles.serviceCard, { backgroundColor: '#EFF6FF' }]} 
-              onPress={() => navigation.navigate('Services', { initialService: 'Steam Iron' })} 
+              onPress={() => navigation.navigate('SelectItems', { initialService: 'Steam Iron' })} 
               activeOpacity={0.7}
             >
               <Image source={require('../assets/Steam_Iron.png')} style={styles.serviceImage} resizeMode="contain" />
@@ -229,7 +229,7 @@ export default function HomeScreen({ navigation }: any) {
 
             <TouchableOpacity 
               style={[styles.serviceCard, { backgroundColor: '#F5F5F5' }]} 
-              onPress={() => navigation.navigate('Services', { initialService: 'Wash & Iron' })} 
+              onPress={() => navigation.navigate('SelectItems', { initialService: 'Wash & Iron' })} 
               activeOpacity={0.7}
             >
               <Image source={require('../assets/Wash_Iron.png')} style={styles.serviceImage} resizeMode="contain" />
