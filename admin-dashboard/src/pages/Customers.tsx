@@ -38,6 +38,7 @@ export default function Customers() {
               address: data.shippingAddress ? `${data.shippingAddress.houseNo || ''} ${data.shippingAddress.area || ''} ${data.shippingAddress.pincode || ''}`.trim() || 'Address not provided' : 'No Address',
               totalOrders: 0,
               totalSpent: 0,
+              khataBalance: 0,
               lastOrderDate: null
             });
           }
@@ -52,6 +53,9 @@ export default function Customers() {
           
           if (data.pricing?.total) {
             customer.totalSpent += data.pricing.total;
+            if (data.paymentMethod === 'khata' && data.khataCleared !== true) {
+              customer.khataBalance += data.pricing.total;
+            }
           }
           
           const orderDate = data.createdAt?.toMillis ? data.createdAt.toMillis() : 0;
@@ -85,6 +89,7 @@ export default function Customers() {
               <th style={{ padding: '16px', color: 'var(--text-muted)', fontWeight: '500' }}>Location</th>
               <th style={{ padding: '16px', color: 'var(--text-muted)', fontWeight: '500' }}>Total Orders</th>
               <th style={{ padding: '16px', color: 'var(--text-muted)', fontWeight: '500' }}>Lifetime Value</th>
+              <th style={{ padding: '16px', color: 'var(--text-muted)', fontWeight: '500' }}>Khata Balance</th>
               <th style={{ padding: '16px', color: 'var(--text-muted)', fontWeight: '500' }}>Last Active</th>
             </tr>
           </thead>
@@ -101,6 +106,11 @@ export default function Customers() {
                 <td data-label="Location" style={{ padding: '16px', fontSize: '14px' }}><span>{customer.address}</span></td>
                 <td data-label="Total Orders" style={{ padding: '16px' }}><span>{customer.totalOrders}</span></td>
                 <td data-label="Lifetime Value" style={{ padding: '16px', color: 'var(--success)' }}><span>₹{customer.totalSpent}</span></td>
+                <td data-label="Khata Balance" style={{ padding: '16px', color: customer.khataBalance > 0 ? 'var(--danger)' : 'var(--text-muted)' }}>
+                  <span style={{ fontWeight: customer.khataBalance > 0 ? 'bold' : 'normal' }}>
+                    ₹{customer.khataBalance}
+                  </span>
+                </td>
                 <td data-label="Last Active" style={{ padding: '16px', color: 'var(--text-muted)' }}>
                   <span>{customer.lastOrderDate ? new Date(customer.lastOrderDate).toLocaleDateString() : 'N/A'}</span>
                 </td>

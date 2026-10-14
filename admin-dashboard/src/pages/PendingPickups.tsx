@@ -36,7 +36,7 @@ export default function PendingPickups() {
         ordersSnap.forEach((doc) => {
           const data = doc.data();
           // Filter for pending pickups exactly as defined in Overview.tsx
-          if (data.status === 'placed' || data.status === 'placed_cod' || data.status === 'pickup') {
+          if (['placed', 'placed_cod', 'placed_khata', 'placed_upi_qr', 'paid', 'pickup'].includes(data.status)) {
             let dateStr = 'Unknown Date';
             if (data.createdAt) {
                const dateObj = data.createdAt.toDate ? data.createdAt.toDate() : new Date(data.createdAt);
@@ -143,7 +143,7 @@ export default function PendingPickups() {
                     </div>
                   </div>
                   
-                  {order.status === 'placed' || order.status === 'placed_cod' ? (
+                  {['placed', 'placed_cod', 'placed_khata', 'placed_upi_qr', 'paid'].includes(order.status) ? (
                     <button 
                       onClick={() => { setAssigningOrderId(order.id); setAssigningUserId(order.userId); }}
                       style={{ background: 'var(--primary)', color: '#000', border: 'none', padding: '8px 16px', borderRadius: '8px', cursor: 'pointer', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px' }}

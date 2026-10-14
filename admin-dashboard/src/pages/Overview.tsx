@@ -35,7 +35,7 @@ export default function Overview() {
           const orderRev = data.pricing?.total || 0;
           revenue += orderRev;
           
-          if (data.status === 'placed' || data.status === 'placed_cod' || data.status === 'pickup') {
+          if (['placed', 'placed_cod', 'placed_khata', 'placed_upi_qr', 'paid', 'pickup'].includes(data.status)) {
             pending++;
           }
           

@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
-import { collectionGroup, collection, query, where, getDocs, doc, updateDoc, onSnapshot } from 'firebase/firestore';
+import { collectionGroup, collection, query, where, getDocs, doc, updateDoc, onSnapshot, getDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 import { Loader2, ChevronDown, ChevronUp, Phone, MapPin, Package, Truck } from 'lucide-react';
 
@@ -78,6 +78,71 @@ export default function Orders() {
     try {
       const orderRef = doc(db, 'users', userId, 'orders', orderId);
       await updateDoc(orderRef, { status: newStatus });
+
+      // Fetch user profile to get push token
+      const userDoc = await getDoc(doc(db, 'users', userId));
+      const userPushToken = userDoc.data()?.pushToken;
+
+      // Determine what message to send
+      let title = '';
+      let body = '';
+      if (newStatus === 'washing') {
+        title = '🫧 Washing in Progress!';
+        body = 'Your clothes are currently being washed and cared for.';
+      } else if (newStatus === 'ironing') {
+        title = '🔥 Ironing in Progress!';
+        body = 'Your clothes are being pressed to perfection.';
+      } else if (newStatus === 'delivery_ready') {
+        title = '🚚 Ready for Delivery!';
+        body = 'Your clothes are fresh, folded, and ready to be delivered to you.';
+      }
+
+      const messages = [];
+
+      // Add user notification
+      if (title && userPushToken) {
+        messages.push({
+          to: userPushToken,
+          sound: 'default',
+          title: title,
+          body: body,
+          data: { screen: 'TrackOrder', orderId: orderId }
+        });
+      }
+
+      // If delivery ready, notify driver too!
+      if (newStatus === 'delivery_ready') {
+        // we need to get the order details to find driverId
+        const orderSnap = await getDoc(orderRef);
+        const driverId = orderSnap.data()?.driverId;
+        if (driverId) {
+          const driverDoc = await getDoc(doc(db, 'users', driverId));
+          const driverPushToken = driverDoc.data()?.pushToken;
+          if (driverPushToken) {
+            messages.push({
+              to: driverPushToken,
+              sound: 'default',
+              title: '📦 Pickup Ready!',
+              body: `Order #FW${orderId.substring(0, 6).toUpperCase()} is washed and ready to be delivered.`,
+              data: { screen: 'Tasks' }
+            });
+          }
+        }
+      }
+
+      // Send to Expo
+      if (messages.length > 0) {
+        await fetch('https://exp.host/--/api/v2/push/send', {
+          method: 'POST',
+          headers: {
+            Accept: 'application/json',
+            'Accept-encoding': 'gzip, deflate',
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(messages),
+        });
+      }
+
     } catch (err) {
       console.error("Error updating order:", err);
       alert("Failed to update order status");
@@ -138,12 +203,12 @@ export default function Orders() {
           const address = order.shippingAddress || {};
           const items = order.items || [];
           const assignedDriver = drivers.find(d => d.id === order.driverId);
-          
+
           return (
             <div key={order.id} className={`glass-panel animate-in delay-${(index % 4) + 1}`} style={{ padding: '0', overflow: 'hidden', border: isExpanded ? '1px solid var(--primary)' : '1px solid var(--border-light)' }}>
-              
+
               {/* Card Header (Always Visible) */}
-              <div 
+              <div
                 className="responsive-flex"
                 style={{ padding: '20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer', background: isExpanded ? 'rgba(255,255,255,0.02)' : 'transparent' }}
                 onClick={() => toggleExpand(order.id)}
@@ -216,7 +281,7 @@ export default function Orders() {
               {/* Expandable Content */}
               {isExpanded && (
                 <div className="responsive-flex" style={{ padding: '24px', borderTop: '1px solid var(--border-light)', display: 'flex', gap: '40px', background: 'rgba(0,0,0,0.2)' }}>
-                  
+
                   {/* Left Column: Items */}
                   <div style={{ flex: 1 }}>
                     <h3 style={{ fontSize: '14px', fontWeight: '600', color: 'var(--text-muted)', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -239,7 +304,7 @@ export default function Orders() {
                       ))}
                       {items.length === 0 && <div style={{ color: 'var(--text-muted)' }}>No items found for this order.</div>}
                     </div>
-                    
+
                     {/* Pricing Summary */}
                     <div style={{ marginTop: '24px', padding: '16px', background: 'rgba(255,255,255,0.02)', borderRadius: '12px', border: '1px solid var(--border-light)' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '13px', color: 'var(--text-muted)' }}>
@@ -263,54 +328,54 @@ export default function Orders() {
 
                   {/* Right Column: Customer & Fulfillment */}
                   <div style={{ width: '100%', maxWidth: '300px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
-                    
+
                     {/* Customer Details */}
                     <div>
-                       <h3 style={{ fontSize: '14px', fontWeight: '600', color: 'var(--text-muted)', marginBottom: '12px' }}>CUSTOMER DETAILS</h3>
-                       <div style={{ background: 'var(--bg-card)', padding: '16px', borderRadius: '12px', border: '1px solid var(--border-light)' }}>
-                         <div style={{ fontSize: '14px', fontWeight: '600', marginBottom: '8px' }}>{address.fullName || 'Unknown Customer'}</div>
-                         <div style={{ fontSize: '13px', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
-                           <Phone size={14} /> {address.phone || 'N/A'}
-                         </div>
-                         <div style={{ fontSize: '13px', color: 'var(--text-muted)', display: 'flex', alignItems: 'flex-start', gap: '8px', lineHeight: '1.4' }}>
-                           <MapPin size={14} style={{ marginTop: '2px', flexShrink: 0 }} /> 
-                           <span>{address.houseNo ? `${address.houseNo}, ` : ''}{address.area}<br/>{address.city} - {address.pinCode}</span>
-                         </div>
-                       </div>
+                      <h3 style={{ fontSize: '14px', fontWeight: '600', color: 'var(--text-muted)', marginBottom: '12px' }}>CUSTOMER DETAILS</h3>
+                      <div style={{ background: 'var(--bg-card)', padding: '16px', borderRadius: '12px', border: '1px solid var(--border-light)' }}>
+                        <div style={{ fontSize: '14px', fontWeight: '600', marginBottom: '8px' }}>{address.fullName || 'Unknown Customer'}</div>
+                        <div style={{ fontSize: '13px', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+                          <Phone size={14} /> {address.phone || 'N/A'}
+                        </div>
+                        <div style={{ fontSize: '13px', color: 'var(--text-muted)', display: 'flex', alignItems: 'flex-start', gap: '8px', lineHeight: '1.4' }}>
+                          <MapPin size={14} style={{ marginTop: '2px', flexShrink: 0 }} />
+                          <span>{address.houseNo ? `${address.houseNo}, ` : ''}{address.area}<br />{address.city} - {address.pinCode}</span>
+                        </div>
+                      </div>
                     </div>
 
                     {/* Fulfillment Actions */}
                     <div>
-                       <h3 style={{ fontSize: '14px', fontWeight: '600', color: 'var(--text-muted)', marginBottom: '12px' }}>FULFILLMENT</h3>
-                       
-                       <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                         <div>
-                           <label style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '4px', display: 'block' }}>Update Status</label>
-                           <select
-                              value={order.status}
-                              onChange={(e) => updateOrderStatus(order.userId, order.id, e.target.value)}
-                              style={{ width: '100%', background: 'rgba(255,255,255,0.05)', border: '1px solid var(--border-light)', color: 'var(--text-main)', padding: '10px 12px', borderRadius: '8px', outline: 'none', cursor: 'pointer' }}
-                            >
-                              {stages.map(stage => (
-                                <option key={stage.key} value={stage.key} style={{ background: '#111', color: '#fff' }}>{stage.label}</option>
-                              ))}
-                            </select>
-                         </div>
+                      <h3 style={{ fontSize: '14px', fontWeight: '600', color: 'var(--text-muted)', marginBottom: '12px' }}>FULFILLMENT</h3>
 
-                         <div>
-                           <label style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '4px', display: 'block' }}>Assign Driver</label>
-                           <select
-                              value={order.driverId || ''}
-                              onChange={(e) => assignDriver(order.userId, order.id, e.target.value)}
-                              style={{ width: '100%', background: 'rgba(255,255,255,0.05)', border: '1px solid var(--border-light)', color: 'var(--text-main)', padding: '10px 12px', borderRadius: '8px', outline: 'none', cursor: 'pointer' }}
-                            >
-                              <option value="" disabled style={{ background: '#111', color: '#fff' }}>Assign a driver...</option>
-                              {drivers.map(driver => (
-                                <option key={driver.id} value={driver.id} style={{ background: '#111', color: '#fff' }}>{driver.fullName || driver.name || 'Unnamed Driver'}</option>
-                              ))}
-                            </select>
-                         </div>
-                       </div>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                        <div>
+                          <label style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '4px', display: 'block' }}>Update Status</label>
+                          <select
+                            value={order.status}
+                            onChange={(e) => updateOrderStatus(order.userId, order.id, e.target.value)}
+                            style={{ width: '100%', background: 'rgba(255,255,255,0.05)', border: '1px solid var(--border-light)', color: 'var(--text-main)', padding: '10px 12px', borderRadius: '8px', outline: 'none', cursor: 'pointer' }}
+                          >
+                            {stages.map(stage => (
+                              <option key={stage.key} value={stage.key} style={{ background: '#111', color: '#fff' }}>{stage.label}</option>
+                            ))}
+                          </select>
+                        </div>
+
+                        <div>
+                          <label style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '4px', display: 'block' }}>Assign Driver</label>
+                          <select
+                            value={order.driverId || ''}
+                            onChange={(e) => assignDriver(order.userId, order.id, e.target.value)}
+                            style={{ width: '100%', background: 'rgba(255,255,255,0.05)', border: '1px solid var(--border-light)', color: 'var(--text-main)', padding: '10px 12px', borderRadius: '8px', outline: 'none', cursor: 'pointer' }}
+                          >
+                            <option value="" disabled style={{ background: '#111', color: '#fff' }}>Assign a driver...</option>
+                            {drivers.map(driver => (
+                              <option key={driver.id} value={driver.id} style={{ background: '#111', color: '#fff' }}>{driver.fullName || driver.name || 'Unnamed Driver'}</option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
                     </div>
 
                   </div>
