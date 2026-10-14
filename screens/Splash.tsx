@@ -5,8 +5,7 @@ import { AuthContext } from '../context/AuthContext';
 
 const { height } = Dimensions.get('window');
 
-export default function SplashScreen({ navigation }: any) {
-  const { hasOnboarded } = React.useContext(AuthContext);
+export default function SplashScreen({ onFinish }: { onFinish?: () => void }) {
   
   // Animation Values
   const logoY = useRef(new Animated.Value(-height)).current; // Starts way above the screen
@@ -16,50 +15,59 @@ export default function SplashScreen({ navigation }: any) {
   const buttonOpacity = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    // Sequence the animations
-    Animated.sequence([
-      // 1. Drop and Bounce the Logo
-      Animated.parallel([
-        Animated.spring(logoY, {
-          toValue: 0,
-          friction: 4,
-          tension: 40,
-          useNativeDriver: true,
-        }),
-        Animated.spring(logoScale, {
-          toValue: 1,
-          friction: 4,
-          tension: 40,
-          useNativeDriver: true,
-        }),
-      ]),
-      // 2. Fade in the text and slide up the button
-      Animated.parallel([
-        Animated.timing(contentOpacity, {
-          toValue: 1,
-          duration: 600,
-          useNativeDriver: true,
-        }),
-        Animated.timing(buttonOpacity, {
-          toValue: 1,
-          duration: 600,
-          useNativeDriver: true,
-        }),
-        Animated.spring(buttonY, {
-          toValue: 0,
-          friction: 6,
-          tension: 50,
-          useNativeDriver: true,
-        }),
-      ])
-    ]).start();
+    // 1. Fade everything in smoothly
+    Animated.parallel([
+      Animated.timing(contentOpacity, {
+        toValue: 1,
+        duration: 800,
+        useNativeDriver: true,
+      }),
+      Animated.timing(buttonOpacity, {
+        toValue: 1,
+        duration: 1000,
+        useNativeDriver: true,
+      }),
+      Animated.spring(buttonY, {
+        toValue: 0,
+        friction: 6,
+        tension: 40,
+        useNativeDriver: true,
+      }),
+      Animated.spring(logoY, {
+        toValue: 0,
+        friction: 5,
+        tension: 40,
+        useNativeDriver: true,
+      }),
+    ]).start(() => {
+      // 2. Start infinite pulse animation on the logo after fade in
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(logoScale, {
+            toValue: 1.08,
+            duration: 800,
+            useNativeDriver: true,
+          }),
+          Animated.timing(logoScale, {
+            toValue: 1,
+            duration: 800,
+            useNativeDriver: true,
+          }),
+        ])
+      ).start();
+
+      // Auto-finish splash screen after 2.5 seconds
+      setTimeout(() => {
+        if (onFinish) onFinish();
+      }, 2500);
+    });
   }, []);
 
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.topSection}>
         <Animated.View style={[styles.logoSection, { transform: [{ translateY: logoY }, { scale: logoScale }] }]}>
-          <Image source={require('../assets/icon.jpg')} style={styles.mainImage} resizeMode="contain" />
+          <Image source={require('../assets/Logo.png')} style={styles.mainImage} resizeMode="contain" />
         </Animated.View>
         
         <Animated.View style={[styles.textSection, { opacity: contentOpacity }]}>
@@ -67,16 +75,6 @@ export default function SplashScreen({ navigation }: any) {
           <Text style={styles.subtitle}>Premium Laundry at your Doorstep</Text>
         </Animated.View>
       </View>
-
-      <Animated.View style={[styles.bottomSection, { opacity: buttonOpacity, transform: [{ translateY: buttonY }] }]}>
-        <TouchableOpacity 
-          style={styles.button} 
-          onPress={() => navigation.navigate(hasOnboarded ? 'Login' : 'Onboarding')}
-          activeOpacity={0.8}
-        >
-          <Text style={styles.buttonText}>Get Started</Text>
-        </TouchableOpacity>
-      </Animated.View>
     </SafeAreaView>
   );
 }

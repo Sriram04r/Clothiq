@@ -1,5 +1,6 @@
 import * as React from 'react';
-import { NavigationContainer } from '@react-navigation/native';
+import { NavigationContainer, useNavigationContainerRef } from '@react-navigation/native';
+import { Platform } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -75,6 +76,15 @@ function RootNavigator() {
     if (user) {
       (async () => {
         try {
+          if (Platform.OS === 'android') {
+            await Notifications.setNotificationChannelAsync('default', {
+              name: 'default',
+              importance: Notifications.AndroidImportance.MAX,
+              vibrationPattern: [0, 250, 250, 250],
+              lightColor: '#FF231F7C',
+            });
+          }
+
           const { status: existingStatus } = await Notifications.getPermissionsAsync();
           let finalStatus = existingStatus;
           if (existingStatus !== 'granted') {
@@ -87,7 +97,7 @@ function RootNavigator() {
                 projectId: '7113382e-7de8-4757-8fbc-a1587dd09d54',
               })).data;
               const db = getFirestore();
-              await setDoc(doc(db, 'users', user.uid), { 
+              await setDoc(doc(db, 'users', user.uid), {
                 pushToken: token,
                 updatedAt: new Date(),
               }, { merge: true });
@@ -102,8 +112,14 @@ function RootNavigator() {
     }
   }, [user]);
 
+  const [showSplash, setShowSplash] = React.useState(true);
+
   if (initializing) {
     return null; // Don't render until auth state is loaded
+  }
+
+  if (showSplash) {
+    return <SplashScreen onFinish={() => setShowSplash(false)} />;
   }
 
   return (
@@ -112,36 +128,35 @@ function RootNavigator() {
         userRole === 'admin' ? (
           <Stack.Screen name="AdminDashboard" component={AdminDashboardWebView} />
         ) : (
-        <>
-          <Stack.Screen name="Home" component={HomeScreen} />
-          <Stack.Screen name="Services" component={ServicesScreen} />
-          <Stack.Screen name="ServiceDetails" component={ServiceDetailsScreen} />
-          <Stack.Screen name="SelectItems" component={SelectItemsScreen} />
-          <Stack.Screen name="Cart" component={CartScreen} />
-          <Stack.Screen name="SelectAddress" component={SelectAddressScreen} />
-          <Stack.Screen name="PickupDelivery" component={PickupDeliveryScreen} />
-          <Stack.Screen name="Payment" component={PaymentScreen} />
-          <Stack.Screen name="OrderSummary" component={OrderSummaryScreen} />
-          <Stack.Screen name="OrderConfirmation" component={OrderConfirmationScreen} />
-          <Stack.Screen name="TrackOrder" component={TrackOrderScreen} />
-          <Stack.Screen name="DeliverySuccess" component={DeliverySuccessScreen} />
-          <Stack.Screen name="RateReview" component={RateReviewScreen} />
-          <Stack.Screen name="Profile" component={ProfileScreen} />
-          <Stack.Screen name="OrderHistory" component={OrderHistoryScreen} />
-          <Stack.Screen name="OrderDetails" component={OrderDetailsScreen} />
-          <Stack.Screen name="EditProfile" component={EditProfileScreen} />
-          <Stack.Screen name="ViewProfile" component={ViewProfileScreen} />
-          <Stack.Screen name="SavedAddresses" component={SavedAddressesScreen} />
-          <Stack.Screen name="AddNewAddress" component={AddNewAddressScreen} />
-          <Stack.Screen name="Notifications" component={NotificationsScreen} />
-          <Stack.Screen name="PaymentMethods" component={PaymentMethodsScreen} />
-          <Stack.Screen name="HelpSupport" component={HelpSupportScreen} />
-          <Stack.Screen name="SupportChat" component={SupportChatScreen} />
-        </>
+          <>
+            <Stack.Screen name="Home" component={HomeScreen} />
+            <Stack.Screen name="Services" component={ServicesScreen} />
+            <Stack.Screen name="ServiceDetails" component={ServiceDetailsScreen} />
+            <Stack.Screen name="SelectItems" component={SelectItemsScreen} />
+            <Stack.Screen name="Cart" component={CartScreen} />
+            <Stack.Screen name="SelectAddress" component={SelectAddressScreen} />
+            <Stack.Screen name="PickupDelivery" component={PickupDeliveryScreen} />
+            <Stack.Screen name="Payment" component={PaymentScreen} />
+            <Stack.Screen name="OrderSummary" component={OrderSummaryScreen} />
+            <Stack.Screen name="OrderConfirmation" component={OrderConfirmationScreen} />
+            <Stack.Screen name="TrackOrder" component={TrackOrderScreen} />
+            <Stack.Screen name="DeliverySuccess" component={DeliverySuccessScreen} />
+            <Stack.Screen name="RateReview" component={RateReviewScreen} />
+            <Stack.Screen name="Profile" component={ProfileScreen} />
+            <Stack.Screen name="OrderHistory" component={OrderHistoryScreen} />
+            <Stack.Screen name="OrderDetails" component={OrderDetailsScreen} />
+            <Stack.Screen name="EditProfile" component={EditProfileScreen} />
+            <Stack.Screen name="ViewProfile" component={ViewProfileScreen} />
+            <Stack.Screen name="SavedAddresses" component={SavedAddressesScreen} />
+            <Stack.Screen name="AddNewAddress" component={AddNewAddressScreen} />
+            <Stack.Screen name="Notifications" component={NotificationsScreen} />
+            <Stack.Screen name="PaymentMethods" component={PaymentMethodsScreen} />
+            <Stack.Screen name="HelpSupport" component={HelpSupportScreen} />
+            <Stack.Screen name="SupportChat" component={SupportChatScreen} />
+          </>
         )
       ) : (
         <>
-          {!wasLoggedIn && <Stack.Screen name="Splash" component={SplashScreen} />}
           {!hasOnboarded && <Stack.Screen name="Onboarding" component={OnboardingScreen} />}
           <Stack.Screen name="Login" component={LoginScreen} />
           <Stack.Screen name="Signup" component={SignupScreen} />
@@ -162,6 +177,23 @@ export default function App() {
     Caveat: Caveat_700Bold,
   });
 
+  const navigationRef = useNavigationContainerRef();
+
+  React.useEffect(() => {
+    const subscription = Notifications.addNotificationResponseReceivedListener(response => {
+      const data = response.notification.request.content.data;
+      if (data?.screen === 'TrackOrder' && data?.orderId) {
+        // Wait a small moment for navigation to be ready if app was closed
+        setTimeout(() => {
+          if (navigationRef.isReady()) {
+            navigationRef.navigate('TrackOrder' as never, { orderId: data.orderId } as never);
+          }
+        }, 500);
+      }
+    });
+    return () => subscription.remove();
+  }, [navigationRef]);
+
   if (!fontsLoaded) {
     return null;
   }
@@ -171,7 +203,7 @@ export default function App() {
       <SettingsProvider>
         <AuthProvider>
           <CartProvider>
-            <NavigationContainer>
+            <NavigationContainer ref={navigationRef}>
               <StatusBar style="dark" />
               <RootNavigator />
             </NavigationContainer>
